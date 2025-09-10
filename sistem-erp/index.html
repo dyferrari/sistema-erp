@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema ERP - Supabase</title>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        
+        .login-form {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            width: 400px;
+            text-align: center;
+        }
+        
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+            display: none;
+        }
+        
+        .container.active {
+            display: block;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .user-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+        
+        .logout-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 2px solid #667eea;
+            overflow-x: auto;
+        }
+        
+        .tab {
+            flex: 1;
+            min-width: 120px;
+            padding: 15px;
+            background: #f8f9fa;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            border-right: 1px solid #ddd;
+        }
+        
+        .tab.active {
+            background: #667eea;
+            color: white;
+        }
+        
+        .tab-content {
+            display: none;
+            padding: 30px;
+            min-height: 600px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .form-section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        label {
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 8px;
+        }
+        
+        input, select, textarea {
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.2s ease;
+            margin: 5px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .btn-success { background: linear-gradient(135deg, #28a745 0%, #20c997 100%); }
+        .btn-danger { background: linear-gradient(135deg, #dc3545 0%, #e83e8c 100%); }
+        .btn-warning { background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%); color: #212529; }
+        
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .table th {
+            background: #667eea;
+            color: white;
+            padding: 15px 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        .table td {
+            padding: 12px;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .table tbody tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+        
+        .alert-success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        
+        .alert-danger {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        
+        .alert-info {
+            background: #cce7ff;
+            border: 1px solid #b3d7ff;
+            color: #004085;
+        }
+        
+        .status-ativo { color: #28a745; font-weight: bold; }
+        .status-inativo { color: #dc3545; font-weight: bold; }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #6c757d;
+        }
+        
+        .chart-container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .metric-card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border-left: 4px solid #667eea;
+        }
+        
+        .metric-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+        
+        .metric-label {
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- CONFIGURAÇÃO DE CONEXÃO -->
+    <div id="configScreen" class="login-container">
+        <div class="login-form">
+            <h2>Configuração do Banco</h2>
+            <p style="margin-bottom: 20px; color: #6c757d;">Configure sua conexão com Supabase</p>
+            <form id="configForm">
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label>URL do Supabase:</label>
+                    <input type="url" id="supabaseUrl" required placeholder="https://seu-projeto.supabase.co">
+                </div>
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label>Chave Anon:</label>
+                    <input type="text" id="supabaseKey" required placeholder="sua-chave-publica-aqui">
+                </div>
+                <button type="submit" class="btn">Conectar</button>
+                <button type="button" class="btn btn-warning" onclick="usarDemo()">Usar Demo Local</button>
+            </form>
+            
+            <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #ddd; font-size: 12px; color: #666;">
+                <strong>Não tem Supabase?</strong><br>
+                1. Acesse <a href="https://supabase.com" target="_blank">supabase.com</a><br>
+                2. Crie conta gratuita<br>
+                3. Crie novo projeto<br>
+                4. Copie URL e Chave do projeto
+            </div>
+        </div>
+    </div>
+
+    <!-- TELA DE LOGIN -->
+    <div id="loginScreen" class="login-container" style="display: none;">
+        <div class="login-form">
+            <h2>Sistema ERP</h2>
+            <h3>Login</h3>
+            <form id="loginForm">
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label>E-mail:</label>
+                    <input type="email" id="email" required placeholder="seu@email.com">
+                </div>
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label>Senha:</label>
+                    <input type="password" id="password" required placeholder="Digite sua senha">
+                </div>
+                <button type="submit" class="btn">Entrar</button>
+                <button type="button" class="btn btn-success" onclick="showRegister()">Criar Conta</button>
+            </form>
+            <div id="loginError" class="alert alert-danger" style="display: none; margin-top: 15px;"></div>
+        </div>
+    </div>
+
+    <!-- SISTEMA PRINCIPAL -->
+    <div id="mainSystem" class="container">
+        <div class="header">
+            <div>
+                <h1>Sistema ERP Completo</h1>
+                <p>Gestão empresarial com banco de dados real</p>
+            </div>
+            <div class="user-info">
+                <span class="user-badge" id="currentUserName">Usuário</span>
+                <button class="logout-btn" onclick="logout()">Sair</button>
+            </div>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('dashboard')">Dashboard</button>
+            <button class="tab" onclick="showTab('usuarios')">Usuários</button>
+            <button class="tab" onclick="showTab('produtos')">Produtos</button>
+            <button class="tab" onclick="showTab('vendas')">Vendas</button>
+            <button class="tab" onclick="showTab('clientes')">Clientes</button>
+            <button class="tab" onclick="showTab('relatorios')">Relatórios</button>
+        </div>
+        
+        <!-- DASHBOARD -->
+        <div id="dashboard" class="tab-content active">
+            <h2>Dashboard Executivo</h2>
+            
+            <div class="dashboard-grid" id="metricas">
+                <div class="metric-card">
+                    <div class="metric-value" id="totalVendas">R$ 0,00</div>
+                    <div class="metric-label">Vendas Totais</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value" id="totalClientes">0</div>
+                    <div class="metric-label">Total Clientes</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value" id="totalProdutos">0</div>
+                    <div class="metric-label">Total Produtos</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value" id="ticketMedio">R$ 0,00</div>
+                    <div class="metric-label">Ticket Médio</div>
+                </div>
+            </div>
+            
+            <div class="chart-container">
+                <h3>Vendas por Mês</h3>
+                <canvas id="chartVendasMes" width="400" height="200"></canvas>
+            </div>
+        </div>
+        
+        <!-- USUÁRIOS -->
+        <div id="usuarios" class="tab-content">
+            <h2>Gerenciamento de Usuários</h2>
+            
+            <div class="form-section">
+                <h3>Cadastrar Usuário</h3>
+                <form id="formUsuario">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Nome Completo:</label>
+                            <input type="text" id="nomeUsuario" required>
+                        </div>
+                        <div class="form-group">
+                            <label>E-mail:</label>
+                            <input type="email" id="emailUsuario" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Perfil:</label>
+                            <select id="perfilUsuario" required>
+                                <option value="">Selecione...</option>
+                                <option value="admin">Administrador</option>
+                                <option value="vendedor">Vendedor</option>
+                                <option value="gerente">Gerente</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Status:</label>
+                            <select id="statusUsuario">
+                                <option value="ativo">Ativo</option>
+                                <option value="inativo">Inativo</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-success">Cadastrar Usuário</button>
+                </form>
+            </div>
+            
+            <div class="loading" id="loadingUsuarios">Carregando usuários...</div>
+            <table class="table" id="tabelaUsuarios" style="display: none;">
+                <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>E-mail</th>
+                        <th>Perfil</th>
+                        <th>Status</th>
+                        <th>Criado em</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyUsuarios">
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- PRODUTOS -->
+        <div id="produtos" class="tab-content">
+            <h2>Gerenciamento de Produtos</h2>
+            
+            <div class="form-section">
+                <h3>Cadastrar Produto</h3>
+                <form id="formProduto">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Nome do Produto:</label>
+                            <input type="text" id="nomeProduto" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Categoria:</label>
+                            <select id="categoriaProduto" required>
+                                <option value="">Selecione...</option>
+                                <option value="Eletrônicos">Eletrônicos</option>
+                                <option value="Roupas">Roupas</option>
+                                <option value="Casa">Casa</option>
+                                <option value="Livros">Livros</option>
+                                <option value="Outros">Outros</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Preço (R$):</label>
+                            <input type="number" id="precoProduto" min="0" step="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Estoque:</label>
+                            <input type="number" id="estoqueProduto" min="0" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Descrição:</label>
+                        <textarea id="descricaoProduto" rows="3"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-success">Cadastrar Produto</button>
+                </form>
+            </div>
+            
+            <div class="loading" id="loadingProdutos">Carregando produtos...</div>
+            <table class="table" id="tabelaProdutos" style="display: none;">
+                <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>Categoria</th>
+                        <th>Preço</th>
+                        <th>Estoque</th>
+                        <th>Descrição</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyProdutos">
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- VENDAS -->
+        <div id="vendas" class="tab-content">
+            <h2>Gerenciamento de Vendas</h2>
+            
+            <div class="form-section">
+                <h3>Nova Venda</h3>
+                <form id="formVenda">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Cliente:</label>
+                            <select id="clienteVenda" required>
+                                <option value="">Selecione um cliente...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Produto:</label>
+                            <select id="produtoVenda" required>
+                                <option value="">Selecione um produto...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Quantidade:</label>
+                            <input type="number" id="quantidadeVenda" min="1" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Desconto (%):</label>
+                            <input type="number" id="descontoVenda" min="0" max="100" step="0.01" value="0">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-success">Registrar Venda</button>
+                </form>
+            </div>
+            
+            <div class="loading" id="loadingVendas">Carregando vendas...</div>
+            <table class="table" id="tabelaVendas" style="display: none;">
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Cliente</th>
+                        <th>Produto</th>
+                        <th>Qtd</th>
+                        <th>Preço Unit.</th>
+                        <th>Desconto</th>
+                        <th>Total</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyVendas">
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- CLIENTES -->
+        <div id="clientes" class="tab-content">
+            <h2>Gerenciamento de Clientes</h2>
+            
+            <div class="form-section">
+                <h3>Cadastrar Cliente</h3>
+                <form id="formCliente">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Nome:</label>
+                            <input type="text" id="nomeCliente" required>
+                        </div>
+                        <div class="form-group">
+                            <label>E-mail:</label>
+                            <input type="email" id="emailCliente" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Telefone:</label>
+                            <input type="tel" id="telefoneCliente">
+                        </div>
+                        <div class="form-group">
+                            <label>CPF/CNPJ:</label>
+                            <input type="text" id="documentoCliente">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Endereço:</label>
+                        <textarea id="enderecoCliente" rows="3"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-success">Cadastrar Cliente</button>
+                </form>
+            </div>
+            
+            <div class="loading" id="loadingClientes">Carregando clientes...</div>
+            <table class="table" id="tabelaClientes" style="display: none;">
+                <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>E-mail</th>
+                        <th>Telefone</th>
+                        <th>Documento</th>
+                        <th>Cadastrado em</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyClientes">
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- RELATÓRIOS -->
+        <div id="relatorios" class="tab-content">
+            <h2>Relatórios</h2>
+            
+            <div class="form-section">
+                <h3>Filtros</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Período:</label>
+                        <select id="periodoRelatorio">
+                            <option value="7">Últimos 7 dias</option>
+                            <option value="30">Últimos 30 dias</option>
+                            <option value="90">Últimos 90 dias</option>
+                            <option value="365">Último ano</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Tipo de Relatório:</label>
+                        <select id="tipoRelatorio">
+                            <option value="vendas">Vendas</option>
+                            <option value="produtos">Produtos</option>
+                            <option value="clientes">Clientes</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn" onclick="gerarRelatorio()">Gerar Relatório</button>
+            </div>
+            
+            <div id="resultadoRelatorio"></div>
+        </div>
+    </div>
+
+    <script>
+        // Configuração global do Supabase
+        let supabase = null;
+        let currentUser = null;
+        let demoMode = false;
+        
+        // Dados demo para modo local
+        let demoData = {
+            usuarios: [],
+            produtos: [],
+            clientes: [],
+            vendas: []
+        };
+        
+        // Configuração inicial
+        document.getElementById('configForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const url = document.getElementById('supabaseUrl').value;
+            const key = document.getElementById('supabaseKey').value;
+            
+            try {
+                supabase = supabase.createClient(url, key);
+                
+                // Testar conexão
+                const { data, error } = await supabase.from('usuarios').select('*').limit(1);
+                
+                if (error) throw error;
+                
+                document.getElementById('configScreen').style.display = 'none';
+                document.getElementById('loginScreen').style.display = 'block';
+                
+                showAlert('success', 'Conectado ao Supabase com sucesso!');
+            } catch (error) {
+                showAlert('danger', 'Erro na conexão: ' + error.message);
+            }
+        });
+        
+        // Modo demo
+        function usarDemo() {
+            demoMode = true;
+            
+            // Dados demo iniciais
+            demoData.usuarios = [
+                { id: 1, nome: 'Admin Demo', email: 'admin@demo.com', perfil: 'admin', status: 'ativo', created_at: new Date() }
+            ];
+            
+            demoData.produtos = [
+                { id: 1, nome: 'Produto Demo', categoria: 'Eletrônicos', preco: 100, estoque: 50, descricao: 'Produto de demonstração' }
+            ];
+            
+            demoData.clientes = [
+                { id: 1, nome: 'Cliente Demo', email: 'cliente@demo.com', telefone: '(11) 99999-9999', documento: '123.456.789-00', endereco: 'Rua Demo, 123' }
+            ];
+            
+            document.getElementById('configScreen').style.display = 'none';
+            document.getElementById('loginScreen').style.display = 'block';
+            
+            showAlert('info', 'Usando modo DEMO - dados locais apenas');
+        }
+        
+        // Sistema de login
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            if (demoMode) {
+                // Login demo
+                if (email === 'admin@demo.com' && password === '123456') {
+                    currentUser = demoData.usuarios[0];
+                    showMainSystem();
+                } else {
+                    showLoginError('Use: admin@demo.com / 123456');
+                }
+            } else {
+                // Login Supabase
+                try {
+                    const { data, error } = await supabase.auth.signInWithPassword({
+                        email: email,
+                        password: password,
+                    });
+                    
+                    if (error) throw error;
+                    
+                    currentUser = data.user;
+                    showMainSystem();
+                } catch (error) {
+                    showLoginError(error.message);
+                }
+            }
+        });
+        
+        function showRegister() {
+            const email = prompt('Digite seu e-mail:');
+            const password = prompt('Digite uma senha (min. 6 caracteres):');
+            
+            if (!email || !password || password.length < 6) {
+                alert('Dados inválidos!');
+                return;
+            }
+            
+            if (demoMode) {
+                alert('Registro não disponível no modo demo');
+                return;
+            }
+            
+            // Registro Supabase
+            supabase.auth.signUp({
+                email: email,
+                password: password,
+            }).then(({ data, error }) => {
+                if (error) {
+                    alert('Erro no registro: ' + error.message);
+                } else {
+                    alert('Conta criada! Verifique seu e-mail para confirmar.');
+                }
+            });
+        }
+        
+        function showMainSystem() {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('mainSystem').classList.add('active');
+            document.getElementById('currentUserName').textContent = currentUser.nome || currentUser.email;
+            
+            carregarDados();
+        }
+        
+        function logout() {
+            if (!demoMode) {
+                supabase.auth.signOut();
+            }
+            
+            currentUser = null;
+            document.getElementById('mainSystem').classList.remove('active');
+            document.getElementById('loginScreen').style.display = 'block';
+            document.getElementById('email').value = '';
+            document.getElementById('password').value = '';
+        }
+        
+        // Sistema de tabs
+        function showTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+            
+            // Carregar dados específicos da tab
+            switch(tabName) {
+                case 'dashboard':
+                    atualizarDashboard();
+                    break;
+                case 'usuarios':
+                    carregarUsuarios();
+                    break;
+                case 'produtos':
+                    carregarProdutos();
+                    break;
+                case 'vendas':
+                    carregarVendas();
+                    carregarOpcoesVenda();
+                    break;
+                case 'clientes':
+                    carregarClientes();
+                    break;
+                case 'relatorios':
+                    // Relatórios são gerados sob demanda
+                    break;
+            }
+        }
+        
+        // Função para carregar todos os dados iniciais
+        async function carregarDados() {
+            await Promise.all([
+                carregarUsuarios(),
+                carregarProdutos(),
+                carregarClientes(),
+                carregarVendas()
+            ]);
+            atualizarDashboard();
+        }
+        
+        // CRUD USUÁRIOS
+        async function carregarUsuarios() {
+            const loading = document.getElementById('loadingUsuarios');
+            const tabela = document.getElementById('tabelaUsuarios');
+            const tbody = document.getElementById('tbodyUsuarios');
+            
+            loading.style.display = 'block';
+            tabela.style.display = 'none';
+            
+            let dados;
+            if (demoMode) {
+                dados = demoData.usuarios;
+            } else {
+                try {
+                    const { data, error } = await supabase
+                        .from('usuarios')
+                        .select('*')
+                        .order('created_at', { ascending: false });
+                    
+                    if (error) throw error;
+                    dados = data || [];
+                } catch (error) {
+                    showAlert('danger', 'Erro ao carregar usuários: ' + error.message);
+                    return;
+                }
+            }
+            
+            tbody.innerHTML = '';
+            dados.forEach(usuario => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${usuario.nome}</td>
+                    <td>${usuario.email}</td>
+                    <td>${usuario.perfil}</td>
+                    <td><span class="status-${usuario.status}">${usuario.status}</span></td>
+                    <td>${formatarData(usuario.created_at)}</td>
+                    <td>
+                        <button class="btn btn-warning" onclick="editarUsuario(${usuario.id})">Editar</button>
+                        <button class="btn btn-danger" onclick="excluirUsuario(${usuario.id})">Excluir</button>
+                    </td>
+                `;
+            });
+            
+            loading.style.display = 'none';
+            tabela.style.display = 'table';
+        }
+        
+        document.getElementById('formUsuario').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const nome = document.getElementById('nomeUsuario').value;
+            const email = document.getElementById('emailUsuario').value;
+            const perfil = document.getElementById('perfilUsuario').value;
+            const status = document.getElementById('statusUsuario').value;
+            
+            const novoUsuario = {
+                nome,
+                email,
+                perfil,
+                status,
+                created_at: new Date()
+            };
+            
+            if (demoMode) {
+                novoUsuario.id = demoData.usuarios.length + 1;
+                demoData.usuarios.push(novoUsuario);
+                showAlert('success', 'Usuário cadastrado no modo demo!');
+            } else {
+                try {
+                    const { data, error } = await supabase
+                        .from('usuarios')
+                        .insert([novoUsuario]);
+                    
+                    if (error) throw error;
+                    showAlert('success', 'Usuário cadastrado com sucesso!');
+                } catch (error) {
+                    showAlert('danger', 'Erro ao cadastrar usuário: ' + error.message);
+                    return;
+                }
+            }
+            
+            document.getElementById('formUsuario').reset();
+            carregarUsuarios();
+        });
+        
+        // CRUD PRODUTOS
+        async function carregarProdutos() {
+            const loading = document.getElementById('loadingProdutos');
+            const tabela = document.getElementById('tabelaProdutos');
+            const tbody = document.getElementById('tbodyProdutos');
+            
+            loading.style.display = 'block';
+            tabela.style.display = 'none';
+            
+            let dados;
+            if (demoMode) {
+                dados = demoData.produtos;
+            } else {
+                try {
+                    const { data, error } = await supabase
+                        .from('produtos')
+                        .select('*')
+                        .order('nome');
+                    
+                    if (error) throw error;
+                    dados = data || [];
+                } catch (error) {
+                    showAlert('danger', 'Erro ao carregar produtos: ' + error.message);
+                    return;
+                }
+            }
+            
+            tbody.innerHTML = '';
+            dados.forEach(produto => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${produto.nome}</td>
+                    <td>${produto.categoria}</td>
+                    <td>${formatarMoeda(produto.preco)}</td>
+                    <td>${produto.estoque}</td>
+                    <td>${produto.descricao || '-'}</td>
+                    <td>
+                        <button class="btn btn-warning" onclick="editarProduto(${produto.id})">Editar</button>
+                        <button class="btn btn-danger" onclick="excluirProduto(${produto.id})">Excluir</button>
+                    </td>
+                `;
+            });
+            
+            loading.style.display = 'none';
+            tabela.style.display = 'table';
+        }
+        
+        document.getElementById('formProduto').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const nome = document.getElementById('nomeProduto').value;
+            const categoria = document.getElementById('categoriaProduto').value;
+            const preco = parseFloat(document.getElementById('precoProduto').value);
+            const estoque = parseInt(document.getElementById('estoqueProduto').value);
+            const descricao = document.getElementById('descricaoProduto').value;
+            
+            const novoProduto = {
+                nome,
+                categoria,
+                preco,
+                estoque,
+                descricao,
+                created_at: new Date()
+            };
+            
+            if (demoMode) {
+                novoProduto.id = demoData.produtos.length + 1;
+                demoData.produtos.push(novoProduto);
+                showAlert('success', 'Produto cadastrado no modo demo!');
+            } else {
+                try {
+                    const { data, error } = await supabase
+                        .from('produtos')
+                        .insert([novoProduto]);
+                    
+                    if (error) throw error;
+                    showAlert('success', 'Produto cadastrado com sucesso!');
+                } catch (error) {
+                    showAlert('danger', 'Erro ao cadastrar produto: ' + error.message);
+                    return;
+                }
+            }
+            
+            document.getElementById('formProduto').reset();
+            carregarProdutos();
+        });
+        
+        // CRUD CLIENTES
+        async function carregarClientes() {
+            const loading = document.getElementById('loadingClientes');
+            const tabela = document.getElementById('tabelaClientes');
+            const tbody = document.getElementById('tbodyClientes');
+            
+            loading.style.display = 'block';
+            tabela.style.display = 'none';
+            
+            let dados;
+            if (demoMode) {
+                dados = demoData.clientes;
+            } else {
+                try {
+                    const { data, error } = await supabase
+                        .from('clientes')
+                        .select('*')
+                        .order('nome');
+                    
+                    if (error) throw error;
+                    dados = data || [];
+                } catch (error) {
+                    showAlert('danger', 'Erro ao carregar clientes: ' + error.message);
+                    return;
+                }
+            }
+            
+            tbody.innerHTML = '';
+            dados.forEach(cliente => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${cliente.nome}</td>
+                    <td>${cliente.email}</td>
+                    <td>${cliente.telefone || '-'}</td>
+                    <td>${cliente.documento || '-'}</td>
+                    <td>${formatarData(cliente.created_at)}</td>
+                    <td>
+                        <button class="btn btn-warning" onclick="editarCliente(${cliente.id})">Editar</button>
+                        <button class="btn btn-danger" onclick="excluirCliente(${cliente.id})">Excluir</button>
+                    </td>
+                `;
+            });
+            
+            loading.style.display = 'none';
+            tabela.style.display = 'table';
+        }
+        
+        document.getElementById('formCliente').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const nome = document.getElementById('nomeCliente').value;
+            const email = document.getElementById('emailCliente').value;
+            const telefone = document.getElementById('telefoneCliente').value;
+            const documento = document.getElementById('documentoCliente').value;
+            const endereco = document.getElementById('enderecoCliente').value;
+            
+            const novoCliente = {
+                nome,
+                email,
+                telefone,
+                documento,
+                endereco,
+                created_at: new Date()
+            };
+            
+            if (demoMode) {
+                novoCliente.id = demoData.clientes.length + 1;
+                demoData.clientes.push(novoCliente);
+                showAlert('success', 'Cliente cadastrado no modo demo!');
+            } else {
+                try {
+                    const { data, error } = await supabase
+                        .from('clientes')
+                        .insert([novoCliente]);
+                    
+                    if (error) throw error;
+                    showAlert('success', 'Cliente cadastrado com sucesso!');
+                } catch (error) {
+                    showAlert('danger', 'Erro ao cadastrar cliente: ' + error.message);
+                    return;
+                }
+            }
+            
+            document.getElementById('formCliente').reset();
+            carregarClientes();
+        });
+        
+        // CRUD VENDAS
+        async function carregarVendas() {
+            const loading = document.getElementById('loadingVendas');
+            const tabela = document.getElementById('tabelaVendas');
+            const tbody = document.getElementById('tbodyVendas');
+            
+            loading.style.display = 'block';
+            tabela.style.display = 'none';
+            
+            let dados;
+            if (demoMode) {
+                dados = demoData.vendas;
+            } else {
+                try {
+                    const { data, error } = await supabase
+                        .from('vendas')
+                        .select(`
+                            *,
+                            clientes(nome),
+                            produtos(nome, preco)
+                        `)
+                        .order('created_at', { ascending: false });
+                    
+                    if (error) throw error;
+                    dados = data || [];
+                } catch (error) {
+                    showAlert('danger', 'Erro ao carregar vendas: ' + error.message);
+                    return;
+                }
+            }
+            
+            tbody.innerHTML = '';
+            dados.forEach(venda => {
+                const clienteNome = demoMode ? 
+                    demoData.clientes.find(c => c.id === venda.cliente_id)?.nome || 'Cliente' :
+                    venda.clientes?.nome || 'Cliente';
+                
+                const produtoNome = demoMode ?
+                    demoData.produtos.find(p => p.id === venda.produto_id)?.nome || 'Produto' :
+                    venda.produtos?.nome || 'Produto';
+                
+                const precoUnit = demoMode ?
+                    demoData.produtos.find(p => p.id === venda.produto_id)?.preco || 0 :
+                    venda.produtos?.preco || 0;
+                
+                const total = (precoUnit * venda.quantidade) * (1 - venda.desconto / 100);
+                
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${formatarData(venda.created_at)}</td>
+                    <td>${clienteNome}</td>
+                    <td>${produtoNome}</td>
+                    <td>${venda.quantidade}</td>
+                    <td>${formatarMoeda(precoUnit)}</td>
+                    <td>${venda.desconto}%</td>
+                    <td>${formatarMoeda(total)}</td>
+                    <td>
+                        <button class="btn btn-warning" onclick="editarVenda(${venda.id})">Editar</button>
+                        <button class="btn btn-danger" onclick="excluirVenda(${venda.id})">Excluir</button>
+                    </td>
+                `;
+            });
+            
+            loading.style.display = 'none';
+            tabela.style.display = 'table';
+        }
+        
+        async function carregarOpcoesVenda() {
+            const selectCliente = document.getElementById('clienteVenda');
+            const selectProduto = document.getElementById('produtoVenda');
+            
+            // Carregar clientes
+            selectCliente.innerHTML = '<option value="">Selecione um cliente...</option>';
+            const clientes = demoMode ? demoData.clientes : 
+                await supabase.from('clientes').select('*');
+            
+            const clientesData = demoMode ? clientes : clientes.data || [];
+            clientesData.forEach(cliente => {
+                const option = document.createElement('option');
+                option.value = cliente.id;
+                option.textContent = cliente.nome;
+                selectCliente.appendChild(option);
+            });
+            
+            // Carregar produtos
+            selectProduto.innerHTML = '<option value="">Selecione um produto...</option>';
+            const produtos = demoMode ? demoData.produtos : 
+                await supabase.from('produtos').select('*');
+            
+            const produtosData = demoMode ? produtos : produtos.data || [];
+            produtosData.forEach(produto => {
+                const option = document.createElement('option');
+                option.value = produto.id;
+                option.textContent = `${produto.nome} - ${formatarMoeda(produto.preco)}`;
+                selectProduto.appendChild(option);
+            });
+        }
+        
+        document.getElementById('formVenda').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const cliente_id = parseInt(document.getElementById('clienteVenda').value);
+            const produto_id = parseInt(document.getElementById('produtoVenda').value);
+            const quantidade = parseInt(document.getElementById('quantidadeVenda').value);
+            const desconto = parseFloat(document.getElementById('descontoVenda').value);
+            
+            const novaVenda = {
+                cliente_id,
+                produto_id,
+                quantidade,
+                desconto,
+                created_at: new Date()
+            };
+            
+            if (demoMode) {
+                novaVenda.id = demoData.vendas.length + 1;
+                demoData.vendas.push(novaVenda);
+                
+                // Atualizar estoque
+                const produto = demoData.produtos.find(p => p.id === produto_id);
+                if (produto) {
+                    produto.estoque -= quantidade;
+                }
+                
+                showAlert('success', 'Venda registrada no modo demo!');
+            } else {
+                try {
+                    const { data, error } = await supabase
+                        .from('vendas')
+                        .insert([novaVenda]);
+                    
+                    if (error) throw error;
+                    
+                    // Atualizar estoque do produto
+                    const { error: estoqueError } = await supabase
+                        .rpc('atualizar_estoque', {
+                            produto_id: produto_id,
+                            quantidade_vendida: quantidade
+                        });
+                    
+                    if (estoqueError) console.warn('Erro ao atualizar estoque:', estoqueError.message);
+                    
+                    showAlert('success', 'Venda registrada com sucesso!');
+                } catch (error) {
+                    showAlert('danger', 'Erro ao registrar venda: ' + error.message);
+                    return;
+                }
+            }
+            
+            document.getElementById('formVenda').reset();
+            carregarVendas();
+            carregarProdutos(); // Atualizar estoque na tabela
+        });
+        
+        // DASHBOARD
+        async function atualizarDashboard() {
+            let vendas, produtos, clientes;
+            
+            if (demoMode) {
+                vendas = demoData.vendas;
+                produtos = demoData.produtos;
+                clientes = demoData.clientes;
+            } else {
+                try {
+                    const [vendasRes, produtosRes, clientesRes] = await Promise.all([
+                        supabase.from('vendas').select('*, produtos(preco)'),
+                        supabase.from('produtos').select('*'),
+                        supabase.from('clientes').select('*')
+                    ]);
+                    
+                    vendas = vendasRes.data || [];
+                    produtos = produtosRes.data || [];
+                    clientes = clientesRes.data || [];
+                } catch (error) {
+                    console.error('Erro ao carregar dados do dashboard:', error);
+                    return;
+                }
+            }
+            
+            // Calcular métricas
+            const totalVendas = vendas.reduce((acc, venda) => {
+                const preco = demoMode ? 
+                    demoData.produtos.find(p => p.id === venda.produto_id)?.preco || 0 :
+                    venda.produtos?.preco || 0;
+                return acc + (preco * venda.quantidade * (1 - venda.desconto / 100));
+            }, 0);
+            
+            const ticketMedio = vendas.length > 0 ? totalVendas / vendas.length : 0;
+            
+            // Atualizar métricas na tela
+            document.getElementById('totalVendas').textContent = formatarMoeda(totalVendas);
+            document.getElementById('totalClientes').textContent = clientes.length;
+            document.getElementById('totalProdutos').textContent = produtos.length;
+            document.getElementById('ticketMedio').textContent = formatarMoeda(ticketMedio);
+            
+            // Gráfico de vendas por mês (simplificado)
+            atualizarGraficoVendas(vendas);
+        }
+        
+        function atualizarGraficoVendas(vendas) {
+            const ctx = document.getElementById('chartVendasMes').getContext('2d');
+            
+            // Agrupar vendas por mês
+            const vendasPorMes = {};
+            vendas.forEach(venda => {
+                const mes = new Date(venda.created_at).toLocaleString('pt-BR', { 
+                    month: 'short', 
+                    year: 'numeric' 
+                });
+                vendasPorMes[mes] = (vendasPorMes[mes] || 0) + 1;
+            });
+            
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: Object.keys(vendasPorMes),
+                    datasets: [{
+                        label: 'Vendas por Mês',
+                        data: Object.values(vendasPorMes),
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        borderColor: 'rgba(102, 126, 234, 1)',
+                        borderWidth: 2,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+        
+        // RELATÓRIOS
+        async function gerarRelatorio() {
+            const periodo = parseInt(document.getElementById('periodoRelatorio').value);
+            const tipo = document.getElementById('tipoRelatorio').value;
+            const resultado = document.getElementById('resultadoRelatorio');
+            
+            const dataLimite = new Date();
+            dataLimite.setDate(dataLimite.getDate() - periodo);
+            
+            let dados;
+            if (demoMode) {
+                // Filtrar dados demo por período
+                switch(tipo) {
+                    case 'vendas':
+                        dados = demoData.vendas.filter(v => new Date(v.created_at) >= dataLimite);
+                        break;
+                    case 'produtos':
+                        dados = demoData.produtos;
+                        break;
+                    case 'clientes':
+                        dados = demoData.clientes.filter(c => new Date(c.created_at) >= dataLimite);
+                        break;
+                }
+            } else {
+                try {
+                    const { data, error } = await supabase
+                        .from(tipo)
+                        .select('*')
+                        .gte('created_at', dataLimite.toISOString());
+                    
+                    if (error) throw error;
+                    dados = data || [];
+                } catch (error) {
+                    showAlert('danger', 'Erro ao gerar relatório: ' + error.message);
+                    return;
+                }
+            }
+            
+            // Gerar HTML do relatório
+            resultado.innerHTML = `
+                <div class="chart-container">
+                    <h3>Relatório de ${tipo.charAt(0).toUpperCase() + tipo.slice(1)} - Últimos ${periodo} dias</h3>
+                    <p><strong>Total de registros:</strong> ${dados.length}</p>
+                    <p><strong>Período:</strong> ${dataLimite.toLocaleDateString()} até ${new Date().toLocaleDateString()}</p>
+                    <div style="max-height: 400px; overflow-y: auto;">
+                        <pre>${JSON.stringify(dados, null, 2)}</pre>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Funções de ação
+        function editarUsuario(id) { alert('Função de editar usuário será implementada'); }
+        function excluirUsuario(id) { 
+            if (confirm('Deseja realmente excluir este usuário?')) {
+                // Implementar exclusão
+                alert('Usuário excluído (demo)');
+            }
+        }
+        
+        function editarProduto(id) { alert('Função de editar produto será implementada'); }
+        function excluirProduto(id) { 
+            if (confirm('Deseja realmente excluir este produto?')) {
+                alert('Produto excluído (demo)');
+            }
+        }
+        
+        function editarCliente(id) { alert('Função de editar cliente será implementada'); }
+        function excluirCliente(id) { 
+            if (confirm('Deseja realmente excluir este cliente?')) {
+                alert('Cliente excluído (demo)');
+            }
+        }
+        
+        function editarVenda(id) { alert('Função de editar venda será implementada'); }
+        function excluirVenda(id) { 
+            if (confirm('Deseja realmente excluir esta venda?')) {
+                alert('Venda excluída (demo)');
+            }
+        }
+        
+        // Funções auxiliares
+        function formatarMoeda(valor) {
+            return new Intl.NumberFormat('pt-BR', {
+                style: 'currency',
+                currency: 'BRL'
+            }).format(valor || 0);
+        }
+        
+        function formatarData(data) {
+            return new Date(data).toLocaleDateString('pt-BR');
+        }
+        
+        function showAlert(tipo, mensagem) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${tipo}`;
+            alertDiv.textContent = mensagem;
+            
+            document.body.insertBefore(alertDiv, document.body.firstChild);
+            
+            setTimeout(() => {
+                alertDiv.remove();
+            }, 5000);
+        }
+        
+        function showLoginError(message) {
+            const errorDiv = document.getElementById('loginError');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+        
+        console.log('ERP com Supabase carregado com sucesso!');
+    </script>
+</body>
+</html>
